@@ -45,4 +45,7 @@ applied in code and will be folded into the docs **once, before final submission
 6. **Unverified or deactivated users get no access** at the RLS layer (`is_active` AND `is_verified`).
 7. **Admin cannot deactivate their own account.**
 8. **Deferred check:** an `Assigned`/`In Progress` ticket must always have an active assignment at commit time.
-9. **Open item:** should deactivating a Staff account also ban their Auth login (`banned_until`, an extra narrow `service_role` use), or is DB-level denial (they can sign in but get no data) enough for V1?
+9. **Resolved (team):** deactivating a Staff account also bans their Supabase Auth login (`banned_until`) through the isolated `service_role` module, in addition to the DB-level denial. To be built with the Admin staff-management endpoint (PATCH /api/staff).
+10. **Bug found by tests, fixed in migration 07:** the student SELECT policy used a sub-query, so `INSERT … RETURNING` of a new complaint was rejected. Policy now checks the row's own columns.
+11. **First-admin seeding** is a one-off owner-connection script (`backend/scripts/seed_admin.py`), idempotent, refusing to promote existing accounts.
+12. **Test approach:** pytest DB suite (rolled-back transactions, opt-in via env) plus a paste-into-SQL-editor script; no Docker or pgTAP. RLS denials on UPDATE show up as 0 rows affected (row hidden), not as an error; this is expected and the API must treat "0 rows" as 404/403.
