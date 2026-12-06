@@ -1,0 +1,15 @@
+from fastapi import Depends, HTTPException
+
+from app.core.db import get_db
+from app.core.security import get_claims
+
+_USER_SQL = ("select id, institution_id, full_name, email, role, is_active, is_verified, must_change_password "
+             "from public.users where id = %s")
+
+
+def current_user(claims: dict = Depends(get_claims), db=Depends(get_db)) -> dict:
+    """Role and institution come from public.users, never from the token."""
+    user = db.execute(_USER_SQL, (claims["sub"],)).fetchone()
+    if not user or not user["is_active"] or not user["is_verified"]:
+        raise HTTPException(403, "Account is inactive, unverified or has no profile")
+    return user

@@ -1,21 +1,26 @@
 """
-Fixtures for the database-level tests.
+Shared fixtures for the database and API tests.
 
 Safety design
 -------------
-* Opt-in: tests only run when CAMPUSCARE_DB_TESTS=1 and TEST_DATABASE_URL is set.
+* Opt-in: DB tests only run when CAMPUSCARE_DB_TESTS=1 and TEST_DATABASE_URL is set.
 * Every test runs inside ONE transaction that is ROLLED BACK at the end, so nothing
   is ever written to the shared dev project (even the append-only tables).
 * The connection is the project OWNER (postgres) because fixtures must create
   auth.users rows. Each test then does `SET LOCAL ROLE app_api` + sets the JWT claims
-  to act as a specific user, exactly like the FastAPI backend will.
+  to act as a specific user, exactly like the FastAPI backend does.
 """
 import os
 
-import psycopg
-import pytest
+# App settings for tests: set before `app` is imported, so a developer's real backend/.env is never used.
+os.environ.update(SUPABASE_URL="https://test-ref.supabase.co", SUPABASE_ANON_KEY="anon-test",
+                  DATABASE_URL="postgresql://unused-in-tests", SUPABASE_SERVICE_ROLE_KEY="service-test",
+                  SUPABASE_JWT_SECRET="")
 
-from helpers import DB, World, build_world
+import psycopg  # noqa: E402
+import pytest  # noqa: E402
+
+from helpers import DB, World, build_world  # noqa: E402
 
 
 @pytest.fixture
