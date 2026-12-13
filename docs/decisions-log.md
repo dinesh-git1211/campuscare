@@ -72,3 +72,19 @@ applied in code and will be folded into the docs **once, before final submission
 | 23 | Site/redirect URLs are env-driven (`NEXT_PUBLIC_SITE_URL`, default `http://localhost:3000`; backend on `http://localhost:8000`); Vercel URL added later | Process |
 | 24 | Standard Supabase email confirmation and recovery with "check your email" screens; custom SMTP to be configured before the demo | SRS 6.1 |
 | 25 | Any user with `must_change_password = true` is redirected to `/change-password` before any dashboard; the page calls `POST /api/auth/change-password`. The password-recovery link also lands on `/change-password` | SRS 6.2 |
+
+## E. Frontend implementation decisions (Milestone 4 build; please confirm or object)
+
+| # | Decision | Affects |
+|---|---|---|
+| 26 | Next.js is pinned to v15 (`create-next-app@15`), so the guard file is `frontend/src/middleware.ts`. Newer Next versions rename it to `proxy.ts`; do not upgrade without renaming | Architecture, Process |
+| 27 | `/` is a redirect hub with no page of its own: no session goes to `/login`, otherwise the user goes to the dashboard for their database role. There is no public landing page in M4 | Architecture (page map: Landing) |
+| 28 | Server pages cannot clear cookies, so a 401 or 403 from `GET /api/auth/me` redirects to `GET /auth/signout?reason=expired\|inactive`, a route handler that signs out and sends the user to `/login?error=...` with a notice. A GET sign-out allows logout CSRF; accepted for V1 | Architecture |
+| 29 | Login never reveals whether an email exists: wrong password and unknown email show the same message, and the reset form always says "if an account exists". The only specific messages are "confirm your email first" and "account inactive", which Supabase returns only after a correct password | SRS 6.1, 14 |
+| 30 | Registration sends `user_metadata {full_name, enrollment_number, programme, semester?}` to `supabase.auth.signUp`. "Database error saving new user" is shown as a friendly message about the email domain and duplicate enrollment number. `NEXT_PUBLIC_EMAIL_DOMAIN` is a UI hint only; the trigger is authoritative | SRS 6.1 |
+| 31 | Email links use the PKCE flow and only finish signing in when opened in the same browser that requested them. A failed exchange goes to `/login?error=callback` with guidance (the email may already be confirmed). Supabase Redirect URLs for dev: `http://localhost:3000/auth/callback` and `http://localhost:3000/**`; the wildcard must be replaced by exact production URLs before the Vercel deploy | SRS 6.1, Process |
+| 32 | Route structure: the `(app)` layout enforces session, active/verified and `must_change_password` through a cached `requireMe()`; each portal layout (`student`, `staff`, `admin`) enforces its role; `/change-password` sits outside `(app)` because it is the one page a flagged user may open. `/auth/callback` only redirects to internal paths (`safeNext`) | Architecture |
+| 33 | `apiFetch(path, token)` adds the Bearer token; a 401 in the browser signs the user out. Server code validates with `supabase.auth.getUser()` and only then reads the access token. Tokens are never stored outside the `@supabase/ssr` cookies and never logged | Architecture, SRS 14 |
+| 34 | Pure logic is unit-tested with Vitest: role to landing path, safe `next` validation, and the redirect decision rules (`guardDecision`) | Process, SRS 15 |
+| 35 | UI: Tailwind plus minimal shadcn/ui (button, input, label, card, alert); labelled fields with native HTML validation, 44px touch targets, visible loading and disabled states; password length 8 to 72 characters on both register and change-password | SRS NFR01, NFR02 |
+| 36 | A page-level `error.tsx` shows "Something went wrong" instead of a raw crash when the API is unreachable | Architecture |
