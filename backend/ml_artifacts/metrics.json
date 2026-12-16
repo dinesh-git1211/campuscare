@@ -1,0 +1,200 @@
+{
+  "dataset_rows": 780,
+  "train_rows": 624,
+  "test_rows": 156,
+  "random_state": 42,
+  "cv_folds": 5,
+  "cv_results": {
+    "LogisticRegression": {
+      "cv_accuracy_mean": 0.8735,
+      "cv_accuracy_std": 0.0208,
+      "cv_f1_macro_mean": 0.8736,
+      "cv_f1_macro_std": 0.0212
+    },
+    "MultinomialNB": {
+      "cv_accuracy_mean": 0.851,
+      "cv_accuracy_std": 0.0254,
+      "cv_f1_macro_mean": 0.8477,
+      "cv_f1_macro_std": 0.0256
+    }
+  },
+  "selected_model": "LogisticRegression",
+  "test_metrics": {
+    "accuracy": 0.8974,
+    "macro_precision": 0.8995,
+    "macro_recall": 0.8974,
+    "macro_f1": 0.8973
+  },
+  "per_class_metrics": {
+    "Electrical": {
+      "precision": 0.8276,
+      "recall": 0.9231,
+      "f1_score": 0.8727,
+      "support": 26
+    },
+    "IT / Networking": {
+      "precision": 1.0,
+      "recall": 0.9615,
+      "f1_score": 0.9804,
+      "support": 26
+    },
+    "Plumbing": {
+      "precision": 0.9286,
+      "recall": 1.0,
+      "f1_score": 0.963,
+      "support": 26
+    },
+    "Housekeeping": {
+      "precision": 0.9583,
+      "recall": 0.8846,
+      "f1_score": 0.92,
+      "support": 26
+    },
+    "Infrastructure": {
+      "precision": 0.8077,
+      "recall": 0.8077,
+      "f1_score": 0.8077,
+      "support": 26
+    },
+    "Equipment": {
+      "precision": 0.875,
+      "recall": 0.8077,
+      "f1_score": 0.84,
+      "support": 26
+    }
+  },
+  "confusion_matrix": {
+    "labels": [
+      "Electrical",
+      "IT / Networking",
+      "Plumbing",
+      "Housekeeping",
+      "Infrastructure",
+      "Equipment"
+    ],
+    "matrix": [
+      [
+        24,
+        0,
+        0,
+        0,
+        1,
+        1
+      ],
+      [
+        0,
+        25,
+        0,
+        0,
+        1,
+        0
+      ],
+      [
+        0,
+        0,
+        26,
+        0,
+        0,
+        0
+      ],
+      [
+        1,
+        0,
+        0,
+        23,
+        1,
+        1
+      ],
+      [
+        1,
+        0,
+        2,
+        1,
+        21,
+        1
+      ],
+      [
+        3,
+        0,
+        0,
+        0,
+        2,
+        21
+      ]
+    ]
+  },
+  "top_tfidf_ngrams": {
+    "Electrical": [
+      "power",
+      "light",
+      "fan",
+      "electrical",
+      "lights",
+      "switch",
+      "ceiling",
+      "led",
+      "dead",
+      "tube"
+    ],
+    "Equipment": [
+      "projector",
+      "lab",
+      "screen",
+      "printer",
+      "machine",
+      "broken",
+      "mic",
+      "pc",
+      "defective",
+      "hdmi"
+    ],
+    "Housekeeping": [
+      "uncleaned",
+      "dust",
+      "dirty",
+      "dusty",
+      "needs",
+      "washroom",
+      "soap",
+      "floor",
+      "left",
+      "food"
+    ],
+    "IT / Networking": [
+      "fi",
+      "wi",
+      "wi fi",
+      "network",
+      "internet",
+      "ethernet",
+      "access",
+      "lan",
+      "server",
+      "portal"
+    ],
+    "Infrastructure": [
+      "door",
+      "wooden",
+      "concrete",
+      "broken",
+      "loose",
+      "damaged",
+      "bench",
+      "wall",
+      "plaster",
+      "cracked"
+    ],
+    "Plumbing": [
+      "water",
+      "sink",
+      "tap",
+      "pipe",
+      "drain",
+      "leaking",
+      "valve",
+      "faucet",
+      "floor",
+      "flush"
+    ]
+  }
+}
