@@ -13,3 +13,9 @@ def current_user(claims: dict = Depends(get_claims), db=Depends(get_db)) -> dict
     if not user or not user["is_active"] or not user["is_verified"]:
         raise HTTPException(403, "Account is inactive, unverified or has no profile")
     return user
+
+
+def require_admin(user: dict = Depends(current_user)) -> dict:
+    if user["role"] != "university_admin":
+        raise HTTPException(403, "Only the university admin can do this")
+    return user
