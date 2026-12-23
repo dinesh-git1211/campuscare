@@ -23,7 +23,7 @@ Use the project's **owner (postgres)** connection string, direct (port 5432) or 
 
 ```bash
 export CAMPUSCARE_DB_TESTS=1
-export TEST_DATABASE_URL="postgresql://postgres:[SUPABASE_campuscare12_1123]@db.rrrghikimhjcssuowlgn.supabase.co:5432/postgres"
+export TEST_DATABASE_URL="postgresql://postgres.<project-ref>:<owner-password>@<pooler-host>:5432/postgres"
 pytest -q                       # everything
 pytest -q tests/db/test_tc03_isolation.py     # one file
 pytest -q -k "reassign"                       # by name
