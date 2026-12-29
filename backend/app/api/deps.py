@@ -19,3 +19,9 @@ def require_admin(user: dict = Depends(current_user)) -> dict:
     if user["role"] != "university_admin":
         raise HTTPException(403, "Only the university admin can do this")
     return user
+
+
+def require_student(user: dict = Depends(current_user)) -> dict:
+    if user["role"] != "student":
+        raise HTTPException(403, "Only students can do this")
+    return user

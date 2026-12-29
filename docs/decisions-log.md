@@ -117,3 +117,22 @@ applied in code and will be folded into the docs **once, before final submission
 | 51 | Deactivating a department or staff member, and reactivating a staff member, each need an inline confirmation step (no dialog component). Closing a panel returns focus to the button that opened it. The department confirmation states that inactive departments cannot be confirmed on complaints | SRS NFR01 |
 | 52 | No new dependencies: the department field is a native `<select>`, the description a native `<textarea>`, inputs use the existing `Field` component. Client components do not import the shadcn `Card` (a scratch build failed when they did, which may not reproduce on every machine); they use plain markup with the same classes | Process |
 | 53 | Tests: the new API tests are in `backend/tests/api/test_admin_endpoints.py` (Supabase Auth faked, rolled-back database) and `test_service_role_auth.py`; the frontend adds a Vitest test for the pure error-message mapping only. Component behaviour was checked with throw-away jsdom tests that are not committed | Process, SRS 15 |
+
+## G. Milestone 5b decisions: Student complaint submission and tracking (please confirm or object)
+
+| # | Decision | Affects |
+|---|---|---|
+| 54 | `POST/GET /api/complaints`, `GET /api/complaints/{id}` and `POST /api/complaints/{id}/feedback` are Student only. `student_id` and `institution_id` come from the database user, never the request. Another student's id returns 404 | SRS 5, Architecture |
+| 55 | Photos: optional, one, JPG/PNG/WEBP up to 5 MB, identified by the file's signature bytes (no image library; the file is not fully decoded). The server names the object `<institution_id>/<random>.<ext>`; only that path is stored | SRS NFR06 |
+| 56 | The photo is uploaded before the insert (`image_url` is immutable) and deleted if the insert or commit fails. The handler commits explicitly so a failed commit is caught. A failed delete is logged for manual removal | Architecture |
+| 57 | Private bucket `complaint-photos`; only `service_role.py` touches Storage (upload, delete, signed URL). Links last 5 minutes and are created only after RLS has shown the caller the complaint | SRS 14 |
+| 58 | The model is loaded at startup. Missing model, error or a timeout over 3 seconds saves `Unclassified` with NULL confidence; confidence is rounded to 3 decimals. ML never blocks a submission | SRS 10.3, NFR07 |
+| 59 | Priority rules fixed: non-emergency phrases are removed before the Critical check (before, one such phrase switched off all Critical rules); plurals, "burning smell", "gas smell" and "fire in" are caught. "Burnt smell/odor" is not covered | SRS 8.2, 10.3 |
+| 60 | New input limits: description 2,000 characters, feedback comment 1,000 | SRS FR-04, FR-15 |
+| 61 | Feedback eligibility and once-only are enforced by the database; the API turns its refusals into 409 messages | SRS FR-15 |
+| 62 | Students see "`<category>` (AI Suggested)" until `final_category` exists, or "Awaiting review" if Unclassified. Priority shows the final value, else the suggested one | UC-06 |
+| 63 | Students see every `status_history` remark. The M5c admin and staff screens must say that remarks are visible to the reporter | SRS FR-12 |
+| 64 | `apiFetch` sets no `Content-Type` for `FormData`. Server pages turn a 404 or 422 into the not-found page; dates are shown in Asia/Kolkata time | Architecture |
+| 65 | `scikit-learn` is pinned to 1.10.0 (the version that trained the model); `python-multipart` added | Process |
+| 66 | The 780-row training dataset was **AI-assisted**: team members wrote it with AI help, and Dinesh then reviewed it, checked it for PII and deduplicated it with `validate_dataset.py`. **SRS 10.2 must be updated to say this** (also SRS 16 and the Project Overview section 6, which say team-authored) | SRS 10.2, SRS 16, Overview 6 |
+| 67 | Tests: `test_complaint_endpoints.py` (Storage and ML faked, rolled-back database), `test_service_role_storage.py`, `test_priority_hazards.py`; Vitest for `apiFetch` headers and the pure complaint helpers | SRS 15 |
