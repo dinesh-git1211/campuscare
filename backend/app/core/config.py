@@ -12,6 +12,7 @@ class Settings(BaseSettings):
     database_url: str  # the RLS-bound `app_api` login role, via the transaction pooler (port 6543)
     supabase_jwt_secret: str = ""  # only for legacy HS256 projects; empty = JWKS (asymmetric) only
     supabase_service_role_key: str = ""  # read ONLY by app/core/service_role.py
+    ml_timeout_seconds: float = 3
 
     @property
     def issuer(self) -> str:

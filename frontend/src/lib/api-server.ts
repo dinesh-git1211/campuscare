@@ -1,4 +1,4 @@
-import { redirect } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import { apiFetch } from "./api";
 import { LOGIN_PATH } from "./routes";
 import { createClient } from "./supabase/server";
@@ -15,6 +15,7 @@ export async function serverGet<T>(path: string): Promise<T> {
     if (!user || !session) redirect(LOGIN_PATH);
 
     const res = await apiFetch(path, session.access_token);
+    if (res.status === 404 || res.status === 422) notFound(); // unknown or malformed id in the URL
     if (!res.ok) throw new Error(`The CampusCare API answered ${res.status} for ${path}.`);
     return (await res.json()) as T;
 }

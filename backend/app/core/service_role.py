@@ -1,6 +1,6 @@
 """The ONLY module allowed to read SUPABASE_SERVICE_ROLE_KEY (enforced by tests/api/test_service_role.py).
 
-Allowed uses: Supabase Auth admin API (Staff creation/deletion/ban) and, later, Storage upload/signing.
+Allowed uses: Supabase Auth admin API (Staff creation/deletion/ban) and Storage (complaint photos).
 Never for reads or writes of application tables: those go through the RLS-bound `app_api` connection.
 """
 import httpx
@@ -12,12 +12,16 @@ class AuthUserExists(Exception):
     """An Auth account with this email already exists."""
 
 
-def _auth_admin(method: str, path: str, **kwargs) -> httpx.Response:
+def _call(method: str, path: str, headers: dict | None = None, **kwargs) -> httpx.Response:
     key = settings.supabase_service_role_key
-    r = httpx.request(method, f"{settings.supabase_url.rstrip('/')}/auth/v1/admin{path}",
-                      headers={"apikey": key, "Authorization": f"Bearer {key}"}, timeout=15, **kwargs)
+    r = httpx.request(method, f"{settings.supabase_url.rstrip('/')}{path}",
+                      headers={"apikey": key, "Authorization": f"Bearer {key}", **(headers or {})}, timeout=15, **kwargs)
     r.raise_for_status()
     return r
+
+
+def _auth_admin(method: str, path: str, **kwargs) -> httpx.Response:
+    return _call(method, f"/auth/v1/admin{path}", **kwargs)
 
 
 def ban_user(user_id) -> None:
@@ -48,3 +52,21 @@ def create_auth_user(email: str, password: str, full_name: str) -> str:
 def delete_auth_user(user_id) -> None:
     """Compensation only: remove a login whose database rows could not be saved."""
     _auth_admin("DELETE", f"/users/{user_id}")
+
+
+_BUCKET = "complaint-photos"  # private; the database stores only the object path
+
+
+def upload_photo(path: str, data: bytes, content_type: str) -> None:
+    _call("POST", f"/storage/v1/object/{_BUCKET}/{path}", headers={"Content-Type": content_type}, content=data)
+
+
+def delete_photo(path: str) -> None:
+    """Compensation only: remove a photo whose complaint could not be saved."""
+    _call("DELETE", f"/storage/v1/object/{_BUCKET}/{path}")
+
+
+def signed_photo_url(path: str) -> str:
+    """A link that works for 5 minutes. Call only after RLS has shown the caller this complaint."""
+    signed = _call("POST", f"/storage/v1/object/sign/{_BUCKET}/{path}", json={"expiresIn": 300}).json()["signedURL"]
+    return f"{settings.supabase_url.rstrip('/')}/storage/v1{signed}"

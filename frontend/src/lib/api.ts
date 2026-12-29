@@ -4,7 +4,8 @@ import { signOutPath } from "./routes";
 export async function apiFetch(path: string, token: string, init: RequestInit = {}): Promise<Response> {
     const headers = new Headers(init.headers);
     headers.set("Authorization", `Bearer ${token}`);
-    if (init.body && !headers.has("Content-Type")) headers.set("Content-Type", "application/json");
+    // FormData must keep the browser's own multipart Content-Type (it carries the boundary).
+    if (init.body && !(init.body instanceof FormData) && !headers.has("Content-Type")) headers.set("Content-Type", "application/json");
 
     const res = await fetch(`${process.env.NEXT_PUBLIC_API_BASE_URL}${path}`, {
         ...init,

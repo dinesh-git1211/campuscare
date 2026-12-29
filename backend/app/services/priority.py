@@ -4,25 +4,24 @@ from __future__ import annotations
 
 import re
 
-_HAZARD = r"(?:fire|smoke|sparks?|sparking|gas\s+leak|flooding)"
+_HAZARD = (r"(?:fire|smoke|sparks?|sparking|flooding|burning\s+smell|gas\s+(?:leaks?|smell)|short[\s-]circuits?"
+           r"|electric\s+shocks?|exposed\s+(?:live\s+)?wires?)")
 
-# Phrases where a hazard word is not an emergency. Only these words are removed before the
-# Critical check, so a real hazard elsewhere in the same complaint is still caught.
-_CRITICAL_FALSE_POSITIVE_RE = re.compile(
-    rf"\b("
-    rf"no\s+{_HAZARD}(?:\s+(?:or|and|no)\s+{_HAZARD})*"
+# Non-emergency phrases that contain a hazard word. They are removed before the Critical check,
+# so a real hazard elsewhere in the same complaint is still caught.
+_GUARD_RE = re.compile(
+    rf"\b(?:no\s+{_HAZARD}(?:\s*(?:,|\bor\b|\band\b|\bnor\b)\s*(?:no\s+)?{_HAZARD})*"
     r"|not\s+(?:on\s+fire|smoking|sparking|flooding|collapsing)"
-    r"|fire\s+(?:exit|alarm\s+test|drill|extinguisher\s+(?:check|refill|inspection)|safety\s+poster)"
-    r"|smoke\s+detector\s+(?:battery|beep|beeping)"
-    r"|prevent\s+flooding"
-    r")\b",
+    r"|fire\s+(?:exits?|alarm\s+test|drills?|extinguishers?\s+(?:check|refill|inspection)|safety\s+posters?)"
+    r"|smoke\s+detectors?\s+(?:battery|beep|beeping)"
+    r"|prevent\s+flooding)\b",
     re.IGNORECASE,
 )
 
 _CRITICAL_RULES: list[tuple[str, re.Pattern[str]]] = [
-    ("critical_fire_or_smoke", re.compile(r"\b(on\s+fire|caught\s+fire|fire\s+broke|fire\s+in|flames?|burning\s+smell|smell\s+of\s+(?:burning|melting)|smoke\s+(rising|coming|filling|curling)|grey\s+smoke|black\s+smoke)\b", re.IGNORECASE)),
-    ("critical_electrical_hazard", re.compile(r"\b(spark(?:s|ing|ed)?|exposed\s+(?:live\s+)?wir(?:es?|ing)|bare\s+(?:copper\s+)?wir(?:es?|ing)|short[\s-]circuit|electric(?:al)?\s+shocks?)\b", re.IGNORECASE)),
-    ("critical_gas_leak", re.compile(r"\b(gas\s+(?:leak(?:ing)?|smell)|smells?\s+(?:faintly\s+)?of\s+gas|lpg\s+leak)\b", re.IGNORECASE)),
+    ("critical_fire_or_smoke", re.compile(r"\b(on\s+fire|caught\s+fire|fire\s+broke|fire\s+in|flames?|burning\s+smells?|smells?\s+of\s+burning|smoke\s+(rising|coming|filling|curling)|grey\s+smoke|black\s+smoke)\b", re.IGNORECASE)),
+    ("critical_electrical_hazard", re.compile(r"\b(spark(?:s|ing|ed)?|exposed\s+(?:live\s+)?wir(?:es?|ing)|bare\s+(?:copper\s+)?wir(?:es?|ing)|short[\s-]circuit(?:s|ed)?|electric\s+shocks?)\b", re.IGNORECASE)),
+    ("critical_gas_leak", re.compile(r"\b(gas\s+leak(?:s|ing)?|gas\s+smells?|smells?\s+(?:faintly\s+)?of\s+gas|lpg\s+leaks?)\b", re.IGNORECASE)),
     ("critical_severe_flooding", re.compile(r"\b(severe\s+flood(?:ing)?|flooding\s+(?:the\s+)?(?:entire|whole|hallway|corridor|bathroom|basement|floor))\b", re.IGNORECASE)),
     ("critical_ceiling_collapse", re.compile(r"\b(ceiling\s+(?:plaster\s+)?collaps(?:e|ing|ed)|chunks?\s+of\s+(?:damp\s+)?(?:concrete\s+)?plaster\s+(?:broke|fell))\b", re.IGNORECASE)),
 ]
@@ -50,9 +49,9 @@ def suggest_priority(title: str, description: str) -> dict[str, str]:
     """Deterministically score complaint urgency as Critical, High, Medium, or Low."""
     text = f"{(title or '').strip()} — {(description or '').strip()}"
 
-    critical_text = _CRITICAL_FALSE_POSITIVE_RE.sub(" ", text)
+    hazard_text = _GUARD_RE.sub(" ", text)
     for rule_name, pattern in _CRITICAL_RULES:
-        if pattern.search(critical_text):
+        if pattern.search(hazard_text):
             return {"suggested_priority": "Critical", "matched_rule": rule_name}
 
     for rules, level in ((_HIGH_RULES, "High"), (_MEDIUM_RULES, "Medium"), (_LOW_RULES, "Low")):
